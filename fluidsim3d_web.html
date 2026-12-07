@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080f1e">
+<title>FLUIDSIM 3D | Web Exhibition Edition</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+:root{
+  --bg:#080f1e;--panel:#111c30;--card:#17243a;--card2:#1d2c45;
+  --cyan:#38bdf8;--blue:#2563eb;--green:#22c55e;--red:#fb7185;
+  --yellow:#facc15;--white:#f8fafc;--muted:#94a3b8;--border:#293b55;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font-family:Inter,"Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit}
+.app{max-width:1700px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+.brand{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.brand h1{margin:0;color:var(--cyan);font-size:clamp(25px,3vw,36px);letter-spacing:1px}
+.brand span{font-weight:800;font-size:clamp(25px,3vw,36px)}
+.brand small{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.5px;margin-left:8px}
+.online{color:var(--green);font-size:12px;font-weight:800;white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:17px;margin-bottom:15px;box-shadow:0 10px 30px #0002}
+.section-title{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:1.3px;margin:0 0 14px}
+.inputs{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr)) auto;gap:12px;align-items:end}
+.field label{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.7px;margin-bottom:7px}
+.field input,.field select{width:100%;background:var(--card);color:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;outline:none}
+.field input:focus,.field select:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #38bdf822}
+.unit{color:var(--muted);font-size:10px;text-align:right;margin-top:4px}
+.controls{display:flex;gap:7px;flex-wrap:wrap}
+.btn{border:0;border-radius:8px;padding:12px 15px;color:white;font-weight:800;font-size:11px;cursor:pointer;transition:.2s}
+.btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.primary{background:var(--blue)}.play{background:#15803d}.pause{background:#b45309}.reset{background:#475569}
+.direction{margin-top:12px;max-width:220px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:15px}
+.kpi-label{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.5px}
+.kpi-value{font-size:clamp(19px,2vw,27px);font-weight:800;margin:9px 0 3px;overflow-wrap:anywhere}
+.kpi-unit{font-size:10px;color:var(--muted)}
+.cyan{color:var(--cyan)}.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:15px;align-items:stretch}
+.visual-panel{min-width:0}
+#pipePlot{height:420px;width:100%}
+.legend{display:flex;gap:17px;flex-wrap:wrap;color:var(--muted);font-size:10px;padding:0 5px 3px}
+.legend b{margin-right:5px}
+.side{min-width:0}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:var(--card2);color:var(--cyan);font-size:9px;letter-spacing:.4px}
+th,td{padding:11px 7px;text-align:center;border-bottom:1px solid var(--border)}
+td:first-child,th:first-child{text-align:left}
+td{color:#dbeafe}
+.detail{height:270px;overflow:auto;background:var(--card);border-radius:9px;padding:13px;color:#dbeafe;font:11px/1.55 Consolas,monospace;white-space:pre-wrap}
+.graphs{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}
+.graph{height:270px;min-width:0}
+.analysis{line-height:1.7;font-size:12px;color:#dbeafe;margin:0}
+footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px;padding:4px 2px 15px}
+.status{font-weight:800;color:var(--green)}
+.notice{color:var(--muted);font-size:10px;margin-top:8px;line-height:1.5}
+@media(max-width:1100px){
+ .workspace{grid-template-columns:minmax(0,1fr) 310px}
+ .inputs{grid-template-columns:repeat(4,minmax(100px,1fr))}
+ .inputs .control-area{grid-column:1/-1}
+}
+@media(max-width:800px){
+ .app{padding:13px}
+ header{align-items:flex-start}
+ .brand small{width:100%;margin:0}
+ .inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace{grid-template-columns:1fr}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kpi:last-child{grid-column:1/-1}
+ #pipePlot{height:360px}
+ .graphs{grid-template-columns:1fr}
+ .graph{height:260px}
+ .side{width:100%}
+}
+@media(max-width:420px){
+ .controls .btn{flex:1;padding:11px 8px}
+ #pipePlot{height:320px}
+ .panel{padding:13px}
+ .kpi{padding:12px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>FLUIDSIM</h1><span>3D</span>
+      <small>ENGINEERING FLUID DYNAMICS SIMULATOR</small>
+    </div>
+    <div class="online">● SYSTEM ONLINE &nbsp;|&nbsp; WEB EDITION</div>
+  </header>
+
+  <section class="panel">
+    <h2 class="section-title">01 / SIMULATION PARAMETERS</h2>
+    <div class="inputs">
+      <div class="field"><label for="d1">DIAMETER D1</label><input id="d1" type="number" min="0.001" step="0.001" value="0.10"><div class="unit">meter (m)</div></div>
+      <div class="field"><label for="d2">DIAMETER D2</label><input id="d2" type="number" min="0.001" step="0.001" value="0.05"><div class="unit">meter (m)</div></div>
+      <div class="field"><label for="v1">INLET VELOCITY</label><input id="v1" type="number" min="0.001" step="0.1" value="2.0"><div class="unit">meter / second</div></div>
+      <div class="field"><label for="p1">INLET PRESSURE</label><input id="p1" type="number" min="0.001" step="1" value="200"><div class="unit">kilopascal (kPa)</div></div>
+      <div class="control-area">
+        <div class="field"><label>SIMULATION CONTROL</label>
+          <div class="controls">
+            <button class="btn primary" id="runBtn">RUN</button>
+            <button class="btn play" id="playBtn">PLAY</button>
+            <button class="btn pause" id="pauseBtn">PAUSE</button>
+            <button class="btn reset" id="resetBtn">RESET</button>
+          </div>
+        </div>
+        <div class="field direction"><label for="direction">FLOW DIRECTION</label>
+          <select id="direction"><option value="1">D1 → D2</option><option value="-1">D2 → D1</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="notice">Model: fluida ideal, inkompresibel, pipa horizontal, tanpa kehilangan energi dan perubahan elevasi.</div>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi"><div class="kpi-label">VELOCITY INLET</div><div class="kpi-value cyan" id="kv1">2.000</div><div class="kpi-unit">m/s</div></div>
+    <div class="kpi"><div class="kpi-label">VELOCITY OUTLET</div><div class="kpi-value green" id="kv2">8.000</div><div class="kpi-unit">m/s</div></div>
+    <div class="kpi"><div class="kpi-label">PRESSURE INLET</div><div class="kpi-value cyan" id="kp1">200.000</div><div class="kpi-unit">kPa</div></div>
+    <div class="kpi"><div class="kpi-label">PRESSURE OUTLET</div><div class="kpi-value red" id="kp2">170.000</div><div class="kpi-unit">kPa</div></div>
+    <div class="kpi"><div class="kpi-label">VOLUME FLOW RATE</div><div class="kpi-value yellow" id="kq">0.01571</div><div class="kpi-unit">m³/s</div></div>
+  </section>
+
+  <section class="workspace">
+    <div class="panel visual-panel">
+      <h2 class="section-title">02 / REAL-TIME 3D FLUID VISUALIZATION</h2>
+      <div id="pipePlot"></div>
+      <div class="legend"><span><b style="color:#38bdf8">●</b> PIPE GEOMETRY</span><span><b style="color:#22c55e">●</b> FORWARD FLOW</span><span><b style="color:#fb7185">●</b> REVERSE FLOW</span><span><b style="color:#facc15">●</b> PARTICLES</span></div>
+    </div>
+    <aside class="panel side">
+      <h2 class="section-title">03 / PARAMETER COMPARISON</h2>
+      <div style="overflow-x:auto">
+        <table><thead><tr><th>PARAMETER</th><th>INLET</th><th>OUTLET</th><th>UNIT</th></tr></thead><tbody id="tableBody"></tbody></table>
+      </div>
+      <h2 class="section-title" style="margin-top:22px">04 / CALCULATION DETAILS</h2>
+      <div class="detail" id="details">Menyiapkan perhitungan...</div>
+    </aside>
+  </section>
+
+  <section class="graphs">
+    <div class="panel"><h2 class="section-title">05 / VELOCITY DISTRIBUTION</h2><div id="velocityPlot" class="graph"></div></div>
+    <div class="panel"><h2 class="section-title">06 / PRESSURE DISTRIBUTION</h2><div id="pressurePlot" class="graph"></div></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="section-title">07 / AUTOMATIC ENGINEERING ANALYSIS</h2>
+    <p class="analysis" id="analysis">Jalankan simulasi untuk menghasilkan analisis.</p>
+  </section>
+
+  <footer><span class="status" id="status">● SYSTEM READY</span><span>FLUIDSIM 3D | CONTINUITY | BERNOULLI | RESPONSIVE WEB APP</span></footer>
+</div>
+
+<script>
+const rho=1000, g=9.81, L=10, N=65, particleCount=85;
+let D1=.10,D2=.05,V1=2,P1=200000,direction=1,running=true;
+let positions=Array.from({length:particleCount},()=>Math.random()*L);
+const angles=Array.from({length:particleCount},()=>Math.random()*Math.PI*2);
+const radial=Array.from({length:particleCount},()=>.08+Math.random()*.8);
+let timer=null, lastModel=null;
+
+const $=id=>document.getElementById(id);
+const fmt=(x,n=4)=>Number(x).toFixed(n);
+function area(d){return Math.PI*d*d/4}
+function diameterAt(x){const t=Math.max(0,Math.min(1,x/L));const s=t*t*(3-2*t);return D1+(D2-D1)*s}
+function areaAt(x){return area(diameterAt(x))}
+function model(){
+  const Ain=direction===1?area(D1):area(D2);
+  const Aout=direction===1?area(D2):area(D1);
+  const Din=direction===1?D1:D2, Dout=direction===1?D2:D1;
+  const Vin=V1,Vout=Vin*Ain/Aout,Q=Ain*Vin,Pin=P1;
+  const Pout=Pin+.5*rho*(Vin*Vin-Vout*Vout);
+  return {Ain,Aout,Din,Dout,Vin,Vout,Q,Pin,Pout};
+}
+function velocityAt(x,m){
+  const inletArea=direction===1?area(D1):area(D2);
+  return m.Vin*inletArea/areaAt(x);
+}
+function pressureAt(x,m){const v=velocityAt(x,m);return m.Pin+.5*rho*(m.Vin*m.Vin-v*v)}
+function setStatus(text,color='var(--green)'){$('status').textContent='● '+text;$('status').style.color=color}
+
+function plotLayout(title){
+ return {title:{text:title,font:{color:'#f8fafc',size:12}},paper_bgcolor:'#111c30',plot_bgcolor:'#111c30',
+  margin:{l:48,r:12,t:42,b:42},font:{color:'#94a3b8',size:10},
+  xaxis:{gridcolor:'#293b55',zerolinecolor:'#293b55',title:'Posisi pipa (m)'},
+  yaxis:{gridcolor:'#293b55',zerolinecolor:'#293b55'},showlegend:false,
+  autosize:true};
+}
+function pipeTraces(m){
+ const xs=[],ys=[],zs=[];
+ const nx=55,nt=28;
+ for(let j=0;j<nt;j++){
+   const a=2*Math.PI*j/(nt-1),xr=[],yr=[],zr=[];
+   for(let i=0;i<nx;i++){
+     const x=L*i/(nx-1),r=diameterAt(x)/Math.max(D1,D2);
+     xr.push(x);yr.push(r*Math.cos(a));zr.push(r*Math.sin(a));
+   }
+   xs.push(xr);ys.push(yr);zs.push(zr);
+ }
+ const particleX=positions.slice();
+ const particleY=positions.map((x,i)=>diameterAt(x)/Math.max(D1,D2)*Math.sqrt(radial[i])*Math.cos(angles[i]));
+ const particleZ=positions.map((x,i)=>diameterAt(x)/Math.max(D1,D2)*Math.sqrt(radial[i])*Math.sin(angles[i]));
+ return [
+  {type:'surface',x:xs,y:ys,z:zs,showscale:false,opacity:.23,colorscale:[[0,'#0ea5e9'],[1,'#67e8f9']],hoverinfo:'skip',lighting:{ambient:.65,diffuse:.7,specular:.3,roughness:.8}},
+  {type:'scatter3d',mode:'markers',x:particleX,y:particleY,z:particleZ,
+   marker:{size:3.5,color:positions.map(x=>velocityAt(x,m)),colorscale:'Turbo',showscale:true,
+   colorbar:{title:'m/s',tickfont:{color:'#94a3b8'},titlefont:{color:'#94a3b8'},len:.55}},
+   hovertemplate:'Posisi: %{x:.2f} m<extra>Partikel fluida</extra>'}
+ ];
+}
+const scene={bgcolor:'#111c30',xaxis:{title:'Panjang (m)',color:'#94a3b8',gridcolor:'#293b55',zerolinecolor:'#293b55'},
+ yaxis:{title:'Y',color:'#94a3b8',gridcolor:'#293b55',range:[-1.2,1.2]},
+ zaxis:{title:'Z',color:'#94a3b8',gridcolor:'#293b55',range:[-1.2,1.2]},
+ aspectratio:{x:2.8,y:.7,z:.7},camera:{eye:{x:1.55,y:1.55,z:1.0}}};
+const config={responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d','toImage']};
+
+function renderPipe(m){
+ Plotly.react('pipePlot',pipeTraces(m),{
+  paper_bgcolor:'#111c30',plot_bgcolor:'#111c30',margin:{l:0,r:0,t:8,b:0},
+  scene,showlegend:false
+ },config);
+}
+function renderGraphs(m){
+ const x=Array.from({length:120},(_,i)=>L*i/119);
+ const v=x.map(a=>velocityAt(a,m)),p=x.map(a=>pressureAt(a,m)/1000);
+ Plotly.react('velocityPlot',[{x,y:v,type:'scatter',mode:'lines',line:{color:'#38bdf8',width:3},fill:'tozeroy',fillcolor:'rgba(56,189,248,.12)'}],
+  {...plotLayout('Kecepatan fluida'),yaxis:{...plotLayout('').yaxis,title:'Kecepatan (m/s)'}},config);
+ Plotly.react('pressurePlot',[{x,y:p,type:'scatter',mode:'lines',line:{color:'#fb7185',width:3},fill:'tozeroy',fillcolor:'rgba(251,113,133,.10)'}],
+  {...plotLayout('Tekanan fluida'),yaxis:{...plotLayout('').yaxis,title:'Tekanan (kPa)'}},config);
+}
+function updateTable(m){
+ const rows=[
+  ['Diameter',m.Din,m.Dout,'m'],['Luas',m.Ain,m.Aout,'m²'],
+  ['Kecepatan',m.Vin,m.Vout,'m/s'],['Tekanan',m.Pin/1000,m.Pout/1000,'kPa'],
+  ['Debit',m.Q,m.Q,'m³/s']
+ ];
+ $('tableBody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${Number(r[1]).toPrecision(4)}</td><td>${Number(r[2]).toPrecision(4)}</td><td>${r[3]}</td></tr>`).join('');
+}
+function updateDetails(m){
+ const hin=m.Pin/(rho*g)+m.Vin*m.Vin/(2*g),hout=m.Pout/(rho*g)+m.Vout*m.Vout/(2*g);
+ $('details').textContent=
+`FLUIDSIM 3D | ENGINEERING ANALYSIS
+====================================
+
+KONDISI ALIRAN
+------------------------------------
+Arah aliran      : ${direction===1?'D1 → D2':'D2 → D1'}
+Massa jenis      : ${rho} kg/m³
+Gravitasi        : ${g} m/s²
+
+KONTINUITAS
+------------------------------------
+A = π/4 × D²
+A masuk          : ${m.Ain.toExponential(5)} m²
+A keluar         : ${m.Aout.toExponential(5)} m²
+V masuk          : ${fmt(m.Vin,5)} m/s
+V keluar         : ${fmt(m.Vout,5)} m/s
+
+DEBIT ALIRAN
+------------------------------------
+Q = A × V
+Q                : ${m.Q.toFixed(8)} m³/s
+Q                : ${(m.Q*1000).toFixed(5)} L/s
+
+BERNOULLI
+------------------------------------
+P1 + ½ρV1² = P2 + ½ρV2²
+P masuk          : ${m.Pin.toFixed(3)} Pa
+P keluar         : ${m.Pout.toFixed(3)} Pa
+P keluar         : ${(m.Pout/1000).toFixed(4)} kPa
+
+HEAD TOTAL
+------------------------------------
+H = P/(ρg) + V²/(2g)
+H masuk          : ${hin.toFixed(5)} m
+H keluar         : ${hout.toFixed(5)} m
+
+ASUMSI
+------------------------------------
+- Fluida ideal dan inkompresibel
+- Pipa horizontal
+- Tidak ada kehilangan energi
+- Tidak ada perubahan elevasi`;
+}
+function updateAnalysis(m){
+ const geometry=m.Dout<m.Din?'konvergen':m.Dout>m.Din?'divergen':'berdiameter tetap';
+ const dv=m.Vout>m.Vin?'meningkat':m.Vout<m.Vin?'menurun':'tetap';
+ const dp=m.Pout>m.Pin?'meningkat':m.Pout<m.Pin?'menurun':'tetap';
+ $('analysis').innerHTML=`<b>GEOMETRI:</b> ${geometry} &nbsp; | &nbsp; <b>ARAH:</b> ${direction===1?'D1 → D2':'D2 → D1'}<br>
+ Kecepatan outlet ${dv} menjadi <b>${fmt(m.Vout,4)} m/s</b>. Tekanan outlet ${dp} menjadi <b>${fmt(m.Pout/1000,4)} kPa</b>.<br>
+ Debit aliran tetap sebesar <b>${m.Q.toFixed(6)} m³/s</b>. Hasil dihitung menggunakan persamaan kontinuitas dan Bernoulli ideal.`;
+}
+function updateKpis(m){
+ $('kv1').textContent=fmt(m.Vin,3);$('kv2').textContent=fmt(m.Vout,3);
+ $('kp1').textContent=fmt(m.Pin/1000,3);$('kp2').textContent=fmt(m.Pout/1000,3);
+ $('kq').textContent=m.Q.toFixed(5);
+}
+function simulate(){
+ const d1=Number($('d1').value),d2=Number($('d2').value),v1=Number($('v1').value),p1=Number($('p1').value);
+ if(![d1,d2,v1,p1].every(Number.isFinite)||![d1,d2,v1,p1].every(x=>x>0)){
+  alert('Masukkan semua parameter dengan angka positif yang valid.');return;
+ }
+ const old={D1,D2,V1,P1};
+ D1=d1;D2=d2;V1=v1;P1=p1*1000;direction=Number($('direction').value);
+ const m=model();
+ if(!Number.isFinite(m.Pout)||m.Pout<=0){
+  ({D1,D2,V1,P1}=old);
+  alert('Tekanan outlet tidak positif. Periksa kembali parameter masukan.');return;
+ }
+ lastModel=m;updateKpis(m);updateTable(m);updateDetails(m);updateAnalysis(m);
+ renderPipe(m);renderGraphs(m);
+ setStatus('SIMULATION SUCCESSFULLY UPDATED');
+}
+function animate(){
+ if(!running||!lastModel)return;
+ const m=lastModel;
+ positions=positions.map(x=>{
+   const v=velocityAt(x,m);
+   let next=x+direction*v*.018;
+   if(next>L)next=next%L;
+   if(next<0)next=(next%L+L)%L;
+   return next;
+ });
+ const rmax=Math.max(D1,D2);
+ const y=positions.map((x,i)=>diameterAt(x)/rmax*Math.sqrt(radial[i])*Math.cos(angles[i]));
+ const z=positions.map((x,i)=>diameterAt(x)/rmax*Math.sqrt(radial[i])*Math.sin(angles[i]));
+ const colors=positions.map(x=>velocityAt(x,m));
+ Plotly.restyle('pipePlot',{x:[positions],y:[y],z:[z],'marker.color':[colors]},[1]);
+}
+function play(){running=true;setStatus('ANIMATION RUNNING')}
+function pause(){running=false;setStatus('ANIMATION PAUSED','var(--yellow)')}
+function reset(){
+ $('d1').value='.10';$('d2').value='.05';$('v1').value='2.0';$('p1').value='200';$('direction').value='1';
+ positions=Array.from({length:particleCount},()=>Math.random()*L);
+ direction=1;simulate();play();
+}
+$('runBtn').addEventListener('click',simulate);
+$('playBtn').addEventListener('click',play);
+$('pauseBtn').addEventListener('click',pause);
+$('resetBtn').addEventListener('click',reset);
+$('direction').addEventListener('change',simulate);
+window.addEventListener('resize',()=>['pipePlot','velocityPlot','pressurePlot'].forEach(id=>{const el=$(id);if(el.data)Plotly.Plots.resize(el)}));
+
+simulate();
+timer=setInterval(animate,65);
+</script>
+</body>
+</html>
